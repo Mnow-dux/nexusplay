@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NexusPlay - Portal de Jogos Online</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        gamer: ['Orbitron', 'sans-serif'],
+                    },
+                    colors: {
+                        darkbg: '#09090b',
+                        cardbg: '#13131a',
+                        neonpurple: '#a855f7',
+                        neoncyan: '#06b6d4',
+                        neonpink: '#ec4899',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #09090b;
+            color: #f4f4f5;
+            overflow-x: hidden;
+        }
+        /* Efeitos Neon Customizados */
+        .neon-glow-purple {
+            box-shadow: 0 0 20px rgba(168, 85, 247, 0.35);
+        }
+        .neon-glow-cyan {
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.35);
+        }
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-6px) scale(1.02);
+            box-shadow: 0 12px 30px -5px rgba(168, 85, 247, 0.4), 0 0 15px rgba(6, 182, 212, 0.3);
+            border-color: #a855f7;
+        }
+        /* Scrollbar estilizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a855f7;
+        }
+        /* Canvas responsivo e sem serrilhado */
+        canvas {
+            display: block;
+            touch-action: none;
+            user-select: none;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-neonpurple selection:text-white">
+
+    <!-- ==================== NAVBAR ==================== -->
+    <header class="sticky top-0 z-40 bg-darkbg/90 backdrop-blur-md border-b border-zinc-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row items-center justify-between py-3 gap-3">
+                <!-- Logo -->
+                <div class="flex items-center justify-between w-full md:w-auto">
+                    <a href="#" onclick="resetFilters()" class="flex items-center gap-2.5 group">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-neonpurple to-neoncyan flex items-center justify-center shadow-lg group-hover:rotate-12 transition-transform">
+                            <i class="fa-solid fa-gamepad text-white text-xl"></i>
+                        </div>
+                        <span class="font-gamer font-black text-2xl tracking-wider bg-clip-text text-transparent bg-gradient-to-r from-white via-purple-200 to-neoncyan">
+                            NEXUS<span class="text-neonpurple">PLAY</span>
+                        </span>
+                    </a>
+                    <!-- Contador Mobile -->
+                    <div class="md:hidden text-xs text-zinc-400 bg-zinc-900 px-3 py-1.5 rounded-xl border border-zinc-800 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="totalGamesCountMobile">5</span> Jogos
+                    </div>
+                </div>
+
+                <!-- Barra de Busca -->
+                <div class="relative w-full md:w-96">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"></i>
+                    <input 
+                        type="text" 
+                        id="searchInput" 
+                        placeholder="Buscar jogos (ex: Motocross, Cobrinha, Unity)..." 
+                        class="w-full bg-zinc-900/90 border border-zinc-700/80 focus:border-neoncyan focus:ring-2 focus:ring-neoncyan/20 rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-zinc-500 outline-none transition"
+                    >
+                    <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <!-- Status Desktop (Catálogo Oficial) -->
+                <div class="hidden md:flex items-center gap-3">
+                    <div class="text-xs text-zinc-300 bg-zinc-900/90 px-4 py-2 rounded-xl border border-zinc-800 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="totalGamesCount" class="font-bold text-white">5</span> Jogos Disponíveis
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra de Categorias -->
+            <nav class="flex items-center gap-2 py-2.5 overflow-x-auto hide-scrollbar border-t border-zinc-800/50">
+                <button onclick="setCategory('Todos')" data-cat="Todos" class="cat-btn active px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition bg-neonpurple text-white shadow-md">
+                    <i class="fa-solid fa-fire mr-1.5"></i>Todos
+                </button>
+                <button onclick="setCategory('Unity')" data-cat="Unity" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+                    <i class="fa-brands fa-unity mr-1.5 text-white"></i>Unity
+                </button>
+                <button onclick="setCategory('Arcade')" data-cat="Arcade" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+                    <i class="fa-solid fa-ghost mr-1.5 text-neoncyan"></i>Arcade
+                </button>
+                <button onclick="setCategory('Puzzle')" data-cat="Puzzle" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+                    <i class="fa-solid fa-puzzle-piece mr-1.5 text-emerald-400"></i>Puzzle
+                </button>
+                <button onclick="setCategory('Ação')" data-cat="Ação" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+                    <i class="fa-solid fa-bolt mr-1.5 text-amber-400"></i>Ação
+                </button>
+                <button onclick="setCategory('Retrô')" data-cat="Retrô" class="cat-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800">
+                    <i class="fa-solid fa-joystick mr-1.5 text-neonpink"></i>Retrô
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ==================== CONTEÚDO PRINCIPAL ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+        
+        <!-- Banner / Jogo em Destaque -->
+        <section id="featuredSection" class="relative rounded-3xl overflow-hidden border border-purple-500/30 bg-gradient-to-r from-[#161224] via-[#121829] to-[#0d1b2a] p-6 sm:p-10 shadow-2xl">
+            <div class="absolute -right-20 -top-20 w-72 h-72 bg-neonpurple/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div class="absolute -left-20 -bottom-20 w-72 h-72 bg-neoncyan/20 rounded-full blur-3xl pointer-events-none"></div>
+            
+            <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+                <div class="space-y-4 max-w-xl text-center md:text-left">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                        <i class="fa-solid fa-fire text-amber-400"></i> Novo Lançamento • Motocross 2D
+                    </div>
+                    <h1 class="font-gamer text-3xl sm:text-5xl font-black text-white leading-tight">
+                        CYBER <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-neonpink to-neoncyan">MOTOCROSS 2D</span>
+                    </h1>
+                    <p class="text-zinc-300 text-sm sm:text-base leading-relaxed">
+                        Acelere com inércia realista (<strong class="text-white">A / D</strong> ou <strong class="text-white">Setas</strong>), atravesse pontes suspensas sobre abismos e segure <strong class="text-neoncyan">ESPAÇO</strong> para carregar a barra de pressão e saltar obstáculos!
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center md:justify-start gap-4 pt-2">
+                        <button onclick="launchGame('motocross')" class="px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-neonpink to-neonpurple hover:brightness-110 text-white font-extrabold text-base flex items-center gap-2.5 shadow-lg neon-glow-purple active:scale-95 transition cursor-pointer">
+                            <i class="fa-solid fa-play"></i> JOGAR AGORA
+                        </button>
+                        <div class="flex items-center gap-4 text-xs text-zinc-400">
+                            <span><i class="fa-solid fa-trophy text-amber-400 mr-1"></i> Recorde: <strong id="heroMotoRecord" class="text-white">0</strong> pts</span>
+                            <span><i class="fa-solid fa-mobile-screen text-neoncyan mr-1"></i> PC & Mobile</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Arte Visual do Destaque (Moto Neon SVG) -->
+                <div onclick="launchGame('motocross')" class="cursor-pointer group relative w-full max-w-xs aspect-video md:aspect-square rounded-2xl bg-zinc-950/80 border border-zinc-800 flex items-center justify-center overflow-hidden shadow-inner">
+                    <div class="absolute inset-0 bg-[radial-gradient(#ec4899_1px,transparent_1px)] [background-size:16px_16px] opacity-20"></div>
+                    <svg class="w-44 h-44 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-500" viewBox="0 0 220 160" fill="none">
+                        <!-- Linha da pista / ponte -->
+                        <path d="M10 132 Q 110 118 210 132" stroke="#06b6d4" stroke-width="4" stroke-linecap="round"/>
+                        <!-- Roda Traseira -->
+                        <circle cx="62" cy="112" r="22" stroke="#a855f7" stroke-width="6" fill="#09090b"/>
+                        <circle cx="62" cy="112" r="8" fill="#06b6d4"/>
+                        <!-- Roda Dianteira -->
+                        <circle cx="158" cy="108" r="22" stroke="#a855f7" stroke-width="6" fill="#09090b"/>
+                        <circle cx="158" cy="108" r="8" fill="#06b6d4"/>
+                        <!-- Suspensão e Chassi -->
+                        <path d="M62 112 L98 84 L136 82 L158 108" stroke="#f43f5e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M84 78 L128 74 L144 86 L96 92 Z" fill="#ec4899"/>
+                        <!-- Guidão e Piloto estilizado -->
+                        <path d="M132 74 L140 58 L150 58" stroke="#06b6d4" stroke-width="5" stroke-linecap="round"/>
+                        <circle cx="114" cy="46" r="11" fill="#fbbf24"/>
+                        <path d="M98 76 L112 58 L136 62" stroke="#e4e4e7" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div class="absolute bottom-3 right-3 bg-black/70 backdrop-blur-sm px-2.5 py-1 rounded-lg text-xs font-semibold text-amber-400 border border-amber-500/30">
+                        FÍSICA 2D • SALTO POR PRESSÃO
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Cabeçalho da Grade -->
+        <div class="flex items-center justify-between">
+            <h2 class="font-gamer text-xl sm:text-2xl font-bold text-white flex items-center gap-2.5">
+                <span class="w-2 h-7 rounded-full bg-gradient-to-b from-neonpurple to-neoncyan"></span>
+                <span id="gridTitle">Todos os Jogos</span>
+            </h2>
+            <span id="resultsInfo" class="text-xs sm:text-sm text-zinc-400">Mostrando 5 jogos</span>
+        </div>
+
+        <!-- Grade de Cards de Jogos -->
+        <section id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Renderizado dinamicamente via JS -->
+        </section>
+
+        <!-- Estado Vazio (Busca sem resultados) -->
+        <div id="emptyState" class="hidden py-16 text-center space-y-4 bg-cardbg/50 rounded-3xl border border-zinc-800/80">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-zinc-900 flex items-center justify-center text-zinc-500 text-2xl">
+                <i class="fa-solid fa-ghost"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white">Nenhum jogo encontrado</h3>
+            <p class="text-sm text-zinc-400 max-w-md mx-auto">Não encontramos jogos com esse filtro ou termo de busca. Tente limpar os filtros para ver todo o catálogo.</p>
+            <button onclick="resetFilters()" class="px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold transition">
+                Limpar Filtros
+            </button>
+        </div>
+
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="border-t border-zinc-800/80 bg-zinc-950/60 py-6 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-gamepad text-neonpurple"></i>
+                <span class="font-gamer font-bold text-zinc-300">NEXUSPLAY</span>
+                <span>• Portal Oficial de Jogos Web</span>
+            </div>
+            <p>Seus recordes são salvos automaticamente no seu navegador.</p>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL: PLAYER DE JOGO (TELA CHEIA) ==================== -->
+    <div id="playerModal" class="fixed inset-0 z-50 hidden bg-black flex items-center justify-center w-screen h-screen">
+        <div id="playerContainer" class="bg-cardbg w-screen h-screen overflow-hidden flex flex-col">
+            
+            <!-- Barra Superior do Player -->
+            <div class="flex items-center justify-between px-3 sm:px-6 py-2.5 bg-zinc-950 border-b border-zinc-800 shrink-0">
+                <div class="flex items-center gap-3">
+                    <button onclick="closePlayer()" title="Voltar ao Catálogo (ESC)" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-rose-600 text-zinc-200 hover:text-white border border-zinc-700 hover:border-rose-500 text-xs sm:text-sm font-bold flex items-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Voltar ao Catálogo</span>
+                    </button>
+
+                    <div class="hidden sm:flex items-center gap-2.5 pl-2 border-l border-zinc-800">
+                        <div id="playerIcon" class="w-8 h-8 rounded-lg bg-neonpurple/20 border border-neonpurple/40 flex items-center justify-center text-neoncyan">
+                            <i class="fa-solid fa-gamepad"></i>
+                        </div>
+                        <div>
+                            <h3 id="playerTitle" class="font-gamer font-bold text-sm sm:text-base text-white leading-tight">Título do Jogo</h3>
+                            <span id="playerCategory" class="text-[11px] text-zinc-400">Categoria</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Placar e Controles do Modal -->
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <div id="scoreBoardBox" class="flex items-center gap-2 sm:gap-3 bg-zinc-900 px-3 py-1.5 rounded-xl border border-zinc-800 text-xs sm:text-sm">
+                        <span class="text-zinc-400">Pontos: <strong id="currentScore" class="text-neoncyan font-gamer">0</strong></span>
+                        <span class="text-zinc-700">|</span>
+                        <span class="text-zinc-400">Recorde: <strong id="highScore" class="text-amber-400 font-gamer">0</strong></span>
+                    </div>
+
+                    <button id="restartBtn" onclick="restartCurrentGame()" title="Reiniciar Jogo" class="p-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-800 transition cursor-pointer">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </button>
+
+                    <button onclick="toggleFullscreen()" title="Alternar Tela Cheia Nativa" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-neoncyan border border-zinc-800 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                        <i id="fullscreenIcon" class="fa-solid fa-expand"></i>
+                        <span id="fullscreenLabel" class="hidden md:inline">Tela Cheia</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Área Central do Jogo (Ocupa todo o restante da tela) -->
+            <div id="gameStage" class="relative flex-1 bg-[#07070a] flex flex-col items-center justify-center w-full h-full overflow-hidden">
+                <!-- Canvas para Jogos HTML5 Embutidos -->
+                <canvas id="gameCanvas" class="hidden rounded-xl border border-zinc-800/90 shadow-2xl max-w-full max-h-full"></canvas>
+
+                <!-- Tabuleiro do Jogo da Memória -->
+                <div id="memoryBoard" class="hidden w-full max-w-md p-4"></div>
+
+                <!-- Wrapper Iframe para Jogos Unity WebGL / Externos -->
+                <div id="iframeWrapper" class="hidden w-full h-full">
+                    <iframe id="externalGameFrame" class="w-full h-full border-0" allow="fullscreen; autoplay; gamepad; clipboard-read; clipboard-write" allowfullscreen></iframe>
+                </div>
+
+                <!-- Overlay de Game Over / Vitória -->
+                <div id="gameOverlay" class="hidden absolute inset-0 z-20 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+                    <div class="bg-cardbg border border-purple-500/40 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center space-y-4 shadow-2xl">
+                        <span id="overlayBadge" class="inline-block px-3 py-1 rounded-full bg-neonpurple/20 border border-neonpurple/40 text-neonpurple text-xs font-bold uppercase tracking-wider">FIM DE JOGO</span>
+                        <h3 id="overlayTitle" class="font-gamer text-2xl sm:text-3xl font-black text-white">Pontuação: 0</h3>
+                        <p id="overlaySubtitle" class="text-sm text-zinc-300 leading-relaxed">Tente novamente para superar seu recorde!</p>
+                        <div class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                            <button id="overlayActionBtn" onclick="startOrRestartFromOverlay()" class="w-full sm:w-auto px-6 py-3 rounded-2xl bg-gradient-to-r from-neonpurple to-neoncyan text-white font-bold text-sm shadow-lg hover:brightness-110 transition cursor-pointer">
+                                <i class="fa-solid fa-rotate-right mr-2"></i> Jogar Novamente
+                            </button>
+                            <button onclick="closePlayer()" class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-700 font-semibold text-sm transition cursor-pointer">
+                                Voltar ao Catálogo
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Barra Inferior de Dicas e Controles Touch -->
+            <div class="px-3 sm:px-6 py-2 bg-zinc-950 border-t border-zinc-800/90 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
+                <p id="gameControlsHint" class="text-xs text-zinc-400 text-center sm:text-left">
+                    Use o teclado ou toque na tela para jogar.
+                </p>
+
+                <!-- Controles Virtuais Touch para Mobile / Clique (Snake) -->
+                <div id="touchControls" class="hidden flex items-center gap-2">
+                    <button data-dir="LEFT" class="touch-dir-btn w-10 h-10 rounded-xl bg-zinc-900 active:bg-neonpurple border border-zinc-700 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-left"></i>
+                    </button>
+                    <button data-dir="UP" class="touch-dir-btn w-10 h-10 rounded-xl bg-zinc-900 active:bg-neonpurple border border-zinc-700 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-up"></i>
+                    </button>
+                    <button data-dir="DOWN" class="touch-dir-btn w-10 h-10 rounded-xl bg-zinc-900 active:bg-neonpurple border border-zinc-700 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-down"></i>
+                    </button>
+                    <button data-dir="RIGHT" class="touch-dir-btn w-10 h-10 rounded-xl bg-zinc-900 active:bg-neonpurple border border-zinc-700 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+
+                <!-- Controles Virtuais Touch para Cyber Motocross 2D -->
+                <div id="motoTouchControls" class="hidden flex items-center justify-between w-full sm:w-auto gap-3">
+                    <div class="flex items-center gap-2">
+                        <button id="motoBtnLeft" class="px-4 py-2.5 rounded-xl bg-zinc-900 active:bg-rose-600 border border-zinc-700 text-white font-bold text-xs flex items-center gap-1.5 select-none">
+                            <i class="fa-solid fa-backward"></i> Ré / Freio
+                        </button>
+                        <button id="motoBtnRight" class="px-4 py-2.5 rounded-xl bg-zinc-900 active:bg-emerald-600 border border-zinc-700 text-white font-bold text-xs flex items-center gap-1.5 select-none">
+                            Acelerar <i class="fa-solid fa-forward"></i>
+                        </button>
+                    </div>
+                    <button id="motoBtnJump" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-neonpink active:scale-95 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-md select-none">
+                        <i class="fa-solid fa-arrow-up"></i> SEGURAR PULO
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== LÓGICA DO PORTAL E DOS JOGOS ==================== -->
+    <script>
+        /* =========================================================================
+           1. CATÁLOGO OFICIAL DE JOGOS (ÁREA EXCLUSIVA DO DONO DO SITE)
+           =========================================================================
+           COMO ADICIONAR SEUS JOGOS DA UNITY (WEBGL):
+           1. Exporte seu jogo na Unity para WebGL (Build Settings -> WebGL -> Build)
+              e salve em uma pasta dentro do seu projeto, ex: ./jogos/meu-jogo-unity/
+           2. Copie o modelo abaixo, cole dentro da lista CATALOGO_JOGOS e preencha:
+              - id: um identificador único (ex: 'unity-corrida')
+              - title: Nome do seu jogo
+              - category: 'Unity' (ou 'Arcade', 'Ação', 'Puzzle', 'Retrô')
+              - description: Descrição curta do jogo
+              - coverUrl: Caminho da imagem de capa (ex: './capas/corrida.jpg' ou link https://)
+              - url: Caminho do index.html gerado pela Unity (ex: './jogos/meu-jogo-unity/index.html')
+              - builtin: false (sempre false para jogos externos / Unity)
+           
+           MODELO PRONTO PARA COPIAR E DESCOMENTAR:
+           {
+               id: 'unity-meu-jogo-1',
+               title: 'Meu Jogo Unity 3D',
+               category: 'Unity',
+               description: 'Jogo oficial desenvolvido na Unity Engine. Clique para jogar em tela cheia!',
+               coverUrl: '', // Ex: './capas/meu-jogo.jpg' (se deixar vazio, aparece o emoji)
+               emoji: '🎮',
+               badgeColor: 'bg-white/15 text-white border-white/30',
+               url: './jogos/meu-jogo-unity/index.html',
+               builtin: false
+           },
+           ========================================================================= */
+        const CATALOGO_JOGOS = [
+            {
+                id: 'motocross',
+                title: 'Cyber Motocross 2D',
+                category: 'Ação',
+                badge: 'NOVO • MOTOCROSS 2D',
+                description: 'Pilote com aceleração progressiva (A/D ou Setas), cruze pontes sobre abismos e segure ESPAÇO para carregar a pressão do salto!',
+                gradient: 'from-amber-500/25 via-pink-600/20 to-zinc-900',
+                accent: 'text-amber-400',
+                badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-400/40',
+                emoji: '🏍️',
+                builtin: true
+            },
+            {
+                id: 'builtin-snake',
+                title: 'Snake Neon 2077',
+                category: 'Retrô',
+                description: 'Colete núcleos de energia cibernética e cresça sem bater nas paredes ou em si mesmo.',
+                gradient: 'from-cyan-500/20 via-purple-600/20 to-zinc-900',
+                accent: 'text-neoncyan',
+                badgeColor: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+                emoji: '🐍',
+                builtin: true
+            },
+            {
+                id: 'builtin-breakout',
+                title: 'Cyber Breakout',
+                category: 'Arcade',
+                description: 'Destrua todos os blocos de neon usando a plataforma a laser. Não deixe a esfera cair!',
+                gradient: 'from-purple-600/20 via-pink-600/20 to-zinc-900',
+                accent: 'text-neonpurple',
+                badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+                emoji: '🧱',
+                builtin: true
+            },
+            {
+                id: 'builtin-memory',
+                title: 'Neon Memory Match',
+                category: 'Puzzle',
+                description: 'Teste sua memória encontrando todos os pares de ícones futuristas no menor número de jogadas.',
+                gradient: 'from-emerald-500/20 via-teal-600/20 to-zinc-900',
+                accent: 'text-emerald-400',
+                badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+                emoji: '🧠',
+                builtin: true
+            },
+            {
+                id: 'builtin-flappy',
+                title: 'Flappy Cyber',
+                category: 'Ação',
+                description: 'Guie o drone cibernético através dos pilares de laser de alta tensão. Reflexos rápidos!',
+                gradient: 'from-amber-500/20 via-rose-600/20 to-zinc-900',
+                accent: 'text-amber-400',
+                badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+                emoji: '🤖',
+                builtin: true
+            }
+        ];
+
+        // Persistência apenas dos recordes locais do jogador
+        let highScores = JSON.parse(localStorage.getItem('nexusplay_highscores') || '{}');
+        // Sincroniza recorde específico do Motocross se existir
+        const savedMotoBest = parseInt(localStorage.getItem('nexusplay_motocross_best') || '0', 10);
+        if (savedMotoBest > (highScores['motocross'] || 0)) {
+            highScores['motocross'] = savedMotoBest;
+        }
+        let currentCategory = 'Todos';
+        let searchQuery = '';
+        let activeGameId = null;
+        let activeLoopId = null;
+
+        // Referências DOM
+        const gamesGrid = document.getElementById('gamesGrid');
+        const searchInput = document.getElementById('searchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const emptyState = document.getElementById('emptyState');
+        const playerModal = document.getElementById('playerModal');
+        const gameCanvas = document.getElementById('gameCanvas');
+        const ctx = gameCanvas.getContext('2d');
+        const memoryBoard = document.getElementById('memoryBoard');
+        const iframeWrapper = document.getElementById('iframeWrapper');
+        const externalGameFrame = document.getElementById('externalGameFrame');
+        const gameOverlay = document.getElementById('gameOverlay');
+
+        /* =========================================================================
+           2. RENDERIZAÇÃO DO CATÁLOGO E FILTROS
+           ========================================================================= */
+        function updateHeroRecord() {
+            const rec = Math.max(
+                highScores['motocross'] || 0,
+                parseInt(localStorage.getItem('nexusplay_motocross_best') || '0', 10)
+            );
+            const heroEl = document.getElementById('heroMotoRecord');
+            if (heroEl) heroEl.textContent = rec;
+        }
+
+        function renderGames() {
+            document.getElementById('totalGamesCount').textContent = CATALOGO_JOGOS.length;
+            const mobileCount = document.getElementById('totalGamesCountMobile');
+            if (mobileCount) mobileCount.textContent = CATALOGO_JOGOS.length;
+            updateHeroRecord();
+
+            const filtered = CATALOGO_JOGOS.filter(game => {
+                const matchesCat = currentCategory === 'Todos' || game.category === currentCategory;
+                const q = searchQuery.toLowerCase().trim();
+                const matchesSearch = !q || 
+                    game.title.toLowerCase().includes(q) || 
+                    game.category.toLowerCase().includes(q) ||
+                    (game.description && game.description.toLowerCase().includes(q));
+                return matchesCat && matchesSearch;
+            });
+
+            document.getElementById('gridTitle').textContent = currentCategory === 'Todos' ? 'Todos os Jogos' : `Categoria: ${currentCategory}`;
+            document.getElementById('resultsInfo').textContent = `Mostrando ${filtered.length} ${filtered.length === 1 ? 'jogo' : 'jogos'}`;
+
+            if (filtered.length === 0) {
+                gamesGrid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            gamesGrid.innerHTML = filtered.map(game => {
+                const record = highScores[game.id] || 0;
+                const isUnityOrWeb = !game.builtin;
+
+                return `
+                <article class="card-hover group bg-cardbg border border-zinc-800/90 rounded-2xl overflow-hidden flex flex-col justify-between relative">
+                    <!-- Capa do Card -->
+                    <div onclick="launchGame('${game.id}')" class="cursor-pointer relative h-44 bg-gradient-to-br ${game.gradient || 'from-indigo-500/20 via-purple-500/20 to-zinc-900'} flex items-center justify-center overflow-hidden border-b border-zinc-800/80">
+                        ${game.coverUrl ? `
+                            <img src="${game.coverUrl}" alt="${game.title}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500">
+                            <div class="hidden w-full h-full items-center justify-center text-6xl group-hover:scale-110 transition-transform duration-300">${game.emoji || '🎮'}</div>
+                        ` : `
+                            <div class="text-6xl group-hover:scale-110 transition-transform duration-300 drop-shadow-[0_0_15px_rgba(255,255,255,0.25)]">
+                                ${game.emoji || '🎮'}
+                            </div>
+                        `}
+                        
+                        <!-- Overlay Play Hover -->
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <span class="w-12 h-12 rounded-full bg-neonpurple text-white flex items-center justify-center shadow-lg scale-75 group-hover:scale-100 transition-transform">
+                                <i class="fa-solid fa-play ml-0.5"></i>
+                            </span>
+                        </div>
+
+                        <!-- Badge Categoria -->
+                        <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[11px] font-bold border backdrop-blur-md ${game.badgeColor || 'bg-zinc-900/80 text-zinc-200 border-zinc-700'}">
+                            ${game.badge || game.category}
+                        </span>
+                    </div>
+
+                    <!-- Informações -->
+                    <div class="p-4 flex-1 flex flex-col justify-between space-y-4">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 onclick="launchGame('${game.id}')" class="cursor-pointer font-gamer font-bold text-base text-white group-hover:text-neoncyan transition line-clamp-1">
+                                    ${game.title}
+                                </h3>
+                            </div>
+                            <p class="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
+                                ${game.description || 'Clique para jogar em tela cheia diretamente no navegador!'}
+                            </p>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-zinc-800/70">
+                            ${game.builtin ? `
+                                <span class="text-xs text-zinc-400 flex items-center gap-1">
+                                    <i class="fa-solid fa-trophy text-amber-400"></i> ${record}
+                                </span>
+                            ` : `
+                                <span class="text-[11px] text-neoncyan font-semibold flex items-center gap-1">
+                                    <i class="fa-solid fa-expand"></i> Tela Cheia
+                                </span>
+                            `}
+
+                            <button onclick="launchGame('${game.id}')" class="px-4 py-1.5 rounded-xl bg-zinc-800 group-hover:bg-gradient-to-r group-hover:from-neonpurple group-hover:to-neoncyan text-white text-xs font-bold transition cursor-pointer">
+                                Jogar
+                            </button>
+                        </div>
+                    </div>
+                </article>
+                `;
+            }).join('');
+        }
+
+        function setCategory(cat) {
+            currentCategory = cat;
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'cat-btn active px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap transition bg-neonpurple text-white shadow-md';
+                } else {
+                    btn.className = 'cat-btn px-4 py-1.5 rounded-full text-sm font-medium whitespace-nowrap transition bg-zinc-900 text-zinc-300 hover:bg-zinc-800 border border-zinc-800';
+                }
+            });
+            renderGames();
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', !searchQuery);
+            renderGames();
+        });
+
+        function clearSearch() {
+            searchQuery = '';
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            renderGames();
+        }
+
+        function resetFilters() {
+            clearSearch();
+            setCategory('Todos');
+        }
+
+        /* =========================================================================
+           3. CONTROLADOR DO PLAYER EM TELA CHEIA AUTOMÁTICA
+           ========================================================================= */
+        function requestNativeFullscreen() {
+            const container = document.getElementById('playerContainer');
+            if (!document.fullscreenElement && container && container.requestFullscreen) {
+                container.requestFullscreen().catch(() => {
+                    // Fallback silencioso: o player já ocupa 100vw x 100vh via CSS
+                });
+            }
+        }
+
+        function updateFullscreenButtonUI() {
+            const icon = document.getElementById('fullscreenIcon');
+            const label = document.getElementById('fullscreenLabel');
+            if (document.fullscreenElement) {
+                icon.classList.replace('fa-expand', 'fa-compress');
+                if (label) label.textContent = 'Sair Tela Cheia';
+            } else {
+                icon.classList.replace('fa-compress', 'fa-expand');
+                if (label) label.textContent = 'Tela Cheia';
+            }
+        }
+
+        document.addEventListener('fullscreenchange', updateFullscreenButtonUI);
+
+        function launchGame(gameId) {
+            const game = CATALOGO_JOGOS.find(g => g.id === gameId);
+            if (!game) return;
+
+            stopCurrentGameLoop();
+            activeGameId = gameId;
+
+            // Configurar cabeçalho do modal
+            document.getElementById('playerTitle').textContent = game.title;
+            document.getElementById('playerCategory').textContent = game.category;
+            document.getElementById('playerIcon').innerHTML = `<span class="text-base">${game.emoji || '🎮'}</span>`;
+
+            // Resetar visibilidade dos containers
+            gameCanvas.classList.add('hidden');
+            memoryBoard.classList.add('hidden');
+            iframeWrapper.classList.add('hidden');
+            gameOverlay.classList.add('hidden');
+            document.getElementById('touchControls').classList.add('hidden');
+            document.getElementById('motoTouchControls').classList.add('hidden');
+            externalGameFrame.src = '';
+
+            // Abrir em 100vw x 100vh e tentar ativar tela cheia nativa imediatamente
+            playerModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            requestNativeFullscreen();
+
+            if (!game.builtin) {
+                // Jogo Unity WebGL / Externo em tela inteira
+                document.getElementById('scoreBoardBox').classList.add('hidden');
+                document.getElementById('restartBtn').classList.add('hidden');
+                iframeWrapper.classList.remove('hidden');
+                externalGameFrame.src = game.url;
+                externalGameFrame.onload = () => {
+                    try { externalGameFrame.focus(); } catch (e) {}
+                };
+                document.getElementById('gameControlsHint').innerHTML = `<i class="fa-solid fa-expand text-neoncyan mr-1.5"></i> Clique dentro da tela do jogo para ativar os controles de teclado/mouse.`;
+                return;
+            }
+
+            // Jogos embutidos
+            document.getElementById('scoreBoardBox').classList.remove('hidden');
+            document.getElementById('restartBtn').classList.remove('hidden');
+            updateScoreUI(0);
+
+            if (gameId === 'motocross') {
+                initMotocrossGame();
+            } else if (gameId === 'builtin-snake') {
+                initSnakeGame();
+            } else if (gameId === 'builtin-breakout') {
+                initBreakoutGame();
+            } else if (gameId === 'builtin-memory') {
+                initMemoryGame();
+            } else if (gameId === 'builtin-flappy') {
+                initFlappyGame();
+            }
+        }
+
+        function closePlayer() {
+            stopCurrentGameLoop();
+            externalGameFrame.src = '';
+            activeGameId = null;
+            playerModal.classList.add('hidden');
+            document.body.style.overflow = '';
+            if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+            }
+            renderGames();
+        }
+
+        function stopCurrentGameLoop() {
+            if (activeLoopId) {
+                cancelAnimationFrame(activeLoopId);
+                clearInterval(activeLoopId);
+                activeLoopId = null;
+            }
+        }
+
+        function restartCurrentGame() {
+            if (activeGameId) {
+                launchGame(activeGameId);
+            }
+        }
+
+        function updateScoreUI(score) {
+            document.getElementById('currentScore').textContent = score;
+            const prevHigh = highScores[activeGameId] || 0;
+            if (score > prevHigh) {
+                highScores[activeGameId] = score;
+                localStorage.setItem('nexusplay_highscores', JSON.stringify(highScores));
+                if (activeGameId === 'motocross') {
+                    localStorage.setItem('nexusplay_motocross_best', String(score));
+                }
+            }
+            document.getElementById('highScore').textContent = highScores[activeGameId] || 0;
+        }
+
+        function showGameOverlay(badge, title, subtitle, btnText) {
+            document.getElementById('overlayBadge').textContent = badge;
+            document.getElementById('overlayTitle').textContent = title;
+            document.getElementById('overlaySubtitle').textContent = subtitle;
+            document.getElementById('overlayActionBtn').innerHTML = `<i class="fa-solid fa-rotate-right mr-2"></i> ${btnText}`;
+            gameOverlay.classList.remove('hidden');
+        }
+
+        function startOrRestartFromOverlay() {
+            gameOverlay.classList.add('hidden');
+            restartCurrentGame();
+        }
+
+        function toggleFullscreen() {
+            const container = document.getElementById('playerContainer');
+            if (!document.fullscreenElement) {
+                container.requestFullscreen().catch(() => {});
+            } else {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        /* =========================================================================
+           JOGO 0: CYBER MOTOCROSS 2D (FÍSICA COM INÉRCIA, PONTES E SALTO POR PRESSÃO)
+           ========================================================================= */
+        let motoState = {};
+
+        function initMotocrossGame() {
+            gameCanvas.classList.remove('hidden');
+            document.getElementById('motoTouchControls').classList.remove('hidden');
+            document.getElementById('gameControlsHint').innerHTML = `<i class="fa-solid fa-motorcycle text-amber-400 mr-1.5"></i> <strong>A / D</strong> ou <strong>Setas</strong>: Acelerar/Ré (com inércia) e equilibrar no ar • <strong>Segurar ESPAÇO</strong>: Carrega pressão do pulo • <strong>R</strong>: Reiniciar`;
+
+            const w = Math.min(window.innerWidth - 24, 960);
+            const h = Math.min(window.innerHeight - 135, 500);
+            gameCanvas.width = Math.max(320, w);
+            gameCanvas.height = Math.max(300, h);
+
+            const baseGroundY = gameCanvas.height - 85;
+
+            motoState = {
+                width: gameCanvas.width,
+                height: gameCanvas.height,
+                baseGroundY,
+                // Física da moto
+                x: 160,
+                y: baseGroundY - 26,
+                vx: 0,
+                vy: 0,
+                maxSpeed: 8.6,
+                reverseMaxSpeed: -3.8,
+                // Inércia (delay realista na aceleração e frenagem)
+                throttleSmooth: 0,
+                accelRate: 0.16,
+                brakeRate: 0.22,
+                friction: 0.965,
+                gravity: 0.46,
+                angle: 0,
+                angularVel: 0,
+                wheelSpin: 0,
+                suspensionOffset: 0,
+                onGround: true,
+                onBridge: false,
+                // Sistema de Salto por Barra de Pressão
+                isChargingJump: false,
+                jumpCharge: 0, // 0 a 100
+                chargeSpeed: 1.85, // velocidade de enchimento por frame
+                minJumpForce: 7.2,
+                maxJumpForce: 15.8,
+                // Controles ativos
+                keys: {
+                    right: false,
+                    left: false,
+                    space: false
+                },
+                // Câmera, distância e pontuação
+                cameraX: 0,
+                startX: 160,
+                maxDistanceMeters: 0,
+                bonusPoints: 0,
+                score: 0,
+                lastMilestone: 0,
+                milestoneBannerTimer: 0,
+                milestoneText: '',
+                gameOver: false,
+                frame: 0,
+                // Elementos procedurais do mundo
+                generatedUntilX: -200,
+                terrainPoints: [],
+                pits: [],      // Abismos { startX, endX }
+                bridges: [],   // Pontes suspensas { startX, endX, y, type }
+                obstacles: [], // Obstáculos sólidos { x, y, w, h, kind }
+                orbs: [],      // Moedas/Orbes neon { x, y, r, collected }
+                particles: []  // Poeira / faíscas neon
+            };
+
+            // Gera o trecho inicial seguro e os primeiros desafios
+            generateMotoWorldUpTo(2600);
+            const initialSurface = getMotoSurfaceAt(motoState.x);
+            motoState.y = initialSurface.y - 24;
+
+            function motocrossLoop() {
+                if (activeGameId !== 'motocross') return;
+
+                updateMotocross();
+                drawMotocross();
+
+                if (!motoState.gameOver) {
+                    activeLoopId = requestAnimationFrame(motocrossLoop);
+                }
+            }
+
+            activeLoopId = requestAnimationFrame(motocrossLoop);
+        }
+
+        function generateMotoWorldUpTo(targetX) {
+            const s = motoState;
+            const step = 40;
+
+            while (s.generatedUntilX < targetX) {
+                const segStart = s.generatedUntilX;
+
+                // Primeiros 520px são planos para o jogador testar aceleração e o pulo
+                if (segStart < 520) {
+                    for (let x = segStart; x < 520; x += step) {
+                        s.terrainPoints.push({ x, y: s.baseGroundY });
+                    }
+                    // Primeiro obstáculo leve de tutorial aos 440px
+                    s.obstacles.push({
+                        x: 450,
+                        y: s.baseGroundY - 26,
+                        w: 30,
+                        h: 26,
+                        kind: 'crate'
+                    });
+                    s.orbs.push({ x: 465, y: s.baseGroundY - 75, r: 9, collected: false });
+                    s.generatedUntilX = 520;
+                    continue;
+                }
+
+                // Escolhe tipo de segmento procedural conforme a distância
+                const distMeters = Math.floor((segStart - s.startX) / 18);
+                const difficulty = Math.min(1, distMeters / 900);
+                const roll = Math.random();
+
+                if (roll < 0.26) {
+                    // SEGMENTO 1: PONTE SUSPENSA SOBRE ABISMO
+                    const bridgeLen = 240 + Math.floor(Math.random() * 140);
+                    const rampLen = 80;
+                    const totalLen = rampLen * 2 + bridgeLen;
+                    const bridgeElevation = 28 + Math.floor(Math.random() * 24);
+                    const bridgeY = s.baseGroundY - bridgeElevation;
+
+                    // Rampa de entrada
+                    s.terrainPoints.push({ x: segStart, y: s.baseGroundY });
+                    s.terrainPoints.push({ x: segStart + rampLen, y: bridgeY });
+
+                    // Abismo embaixo da ponte
+                    const pitStart = segStart + rampLen;
+                    const pitEnd = pitStart + bridgeLen;
+                    s.pits.push({ startX: pitStart, endX: pitEnd });
+
+                    // Ponte suspensa sólida
+                    s.bridges.push({
+                        startX: pitStart - 8,
+                        endX: pitEnd + 8,
+                        y: bridgeY,
+                        hasGapInMiddle: difficulty > 0.45 && Math.random() < 0.45
+                    });
+
+                    // Orbes em arco sobre a ponte
+                    for (let ox = pitStart + 45; ox < pitEnd - 35; ox += 65) {
+                        s.orbs.push({ x: ox, y: bridgeY - 42, r: 9, collected: false });
+                    }
+
+                    // Rampa de saída
+                    s.terrainPoints.push({ x: pitEnd, y: bridgeY });
+                    s.terrainPoints.push({ x: segStart + totalLen, y: s.baseGroundY });
+
+                    s.generatedUntilX = segStart + totalLen;
+
+                } else if (roll < 0.52) {
+                    // SEGMENTO 2: VALA / ABISMO COM RAMPA DE LANÇAMENTO (EXIGE PULO COM PRESSÃO)
+                    const runUp = 140;
+                    const pitWidth = 105 + Math.floor(difficulty * 75);
+                    const landingLen = 160;
+                    const rampHeight = 24;
+
+                    s.terrainPoints.push({ x: segStart, y: s.baseGroundY });
+                    s.terrainPoints.push({ x: segStart + runUp - 40, y: s.baseGroundY });
+                    s.terrainPoints.push({ x: segStart + runUp, y: s.baseGroundY - rampHeight });
+
+                    const pitStart = segStart + runUp;
+                    const pitEnd = pitStart + pitWidth;
+                    s.pits.push({ startX: pitStart, endX: pitEnd });
+
+                    // Orbes indicando a trajetória do salto
+                    const midPit = (pitStart + pitEnd) / 2;
+                    s.orbs.push({ x: midPit - 25, y: s.baseGroundY - 95, r: 9, collected: false });
+                    s.orbs.push({ x: midPit + 25, y: s.baseGroundY - 105, r: 9, collected: false });
+
+                    s.terrainPoints.push({ x: pitEnd, y: s.baseGroundY });
+                    s.terrainPoints.push({ x: pitEnd + landingLen, y: s.baseGroundY });
+
+                    s.generatedUntilX = pitEnd + landingLen;
+
+                } else if (roll < 0.78) {
+                    // SEGMENTO 3: PISTA COM OBSTÁCULOS PARA SALTAR (CAIXOTES / BARREIRAS NEON)
+                    const segLen = 360 + Math.floor(Math.random() * 140);
+                    for (let x = segStart; x <= segStart + segLen; x += step) {
+                        s.terrainPoints.push({ x, y: s.baseGroundY });
+                    }
+
+                    const obsX = segStart + 140;
+                    const isTall = Math.random() < (0.35 + difficulty * 0.4);
+                    const obsH = isTall ? 44 : 28;
+                    const obsW = isTall ? 34 : 32;
+
+                    s.obstacles.push({
+                        x: obsX,
+                        y: s.baseGroundY - obsH,
+                        w: obsW,
+                        h: obsH,
+                        kind: isTall ? 'barrier' : 'crate'
+                    });
+
+                    s.orbs.push({ x: obsX + obsW / 2, y: s.baseGroundY - obsH - 48, r: 9, collected: false });
+
+                    // Segundo obstáculo espaçado se dificuldade permitir
+                    if (segLen > 420) {
+                        const obs2X = obsX + 210;
+                        s.obstacles.push({
+                            x: obs2X,
+                            y: s.baseGroundY - 30,
+                            w: 32,
+                            h: 30,
+                            kind: 'crate'
+                        });
+                    }
+
+                    s.generatedUntilX = segStart + segLen;
+
+                } else {
+                    // SEGMENTO 4: COLINAS ONDULADAS COM RAMPA E MOEDAS
+                    const hillsLen = 400;
+                    const amp = 26 + difficulty * 22;
+                    for (let dx = 0; dx <= hillsLen; dx += step) {
+                        const progress = dx / hillsLen;
+                        const wave = Math.sin(progress * Math.PI * 2) * amp;
+                        const y = s.baseGroundY - Math.max(-18, wave);
+                        s.terrainPoints.push({ x: segStart + dx, y });
+
+                        if (dx === 120 || dx === 280) {
+                            s.orbs.push({ x: segStart + dx, y: y - 42, r: 9, collected: false });
+                        }
+                    }
+                    s.generatedUntilX = segStart + hillsLen;
+                }
+            }
+        }
+
+        function getMotoSurfaceAt(worldX) {
+            const s = motoState;
+
+            // 1. Verifica se está sobre uma ponte suspensa
+            for (let i = 0; i < s.bridges.length; i++) {
+                const b = s.bridges[i];
+                if (worldX >= b.startX && worldX <= b.endX) {
+                    // Se a ponte tem falha no meio, cria um vão pequeno para pular!
+                    if (b.hasGapInMiddle) {
+                        const mid = (b.startX + b.endX) / 2;
+                        if (Math.abs(worldX - mid) < 34) {
+                            return { isPit: true, y: s.height + 200, slope: 0, isBridge: false };
+                        }
+                    }
+                    return { isPit: false, y: b.y, slope: 0, isBridge: true };
+                }
+            }
+
+            // 2. Verifica se caiu em um abismo sem ponte
+            for (let i = 0; i < s.pits.length; i++) {
+                const p = s.pits[i];
+                if (worldX > p.startX + 8 && worldX < p.endX - 8) {
+                    return { isPit: true, y: s.height + 200, slope: 0, isBridge: false };
+                }
+            }
+
+            // 3. Interpola altura e inclinação do terreno
+            const pts = s.terrainPoints;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const p1 = pts[i];
+                const p2 = pts[i + 1];
+                if (worldX >= p1.x && worldX <= p2.x) {
+                    const t = (worldX - p1.x) / Math.max(1, (p2.x - p1.x));
+                    const y = p1.y + (p2.y - p1.y) * t;
+                    const slope = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+                    return { isPit: false, y, slope, isBridge: false };
+                }
+            }
+
+            return { isPit: false, y: s.baseGroundY, slope: 0, isBridge: false };
+        }
+
+        function triggerMotoJump() {
+            const s = motoState;
+            if (!s.onGround || s.gameOver) return;
+
+            const ratio = Math.min(1, Math.max(0.15, s.jumpCharge / 100));
+            const jumpVel = s.minJumpForce + (s.maxJumpForce - s.minJumpForce) * ratio;
+
+            s.vy = -jumpVel;
+            s.onGround = false;
+            s.suspensionOffset = -7;
+            // Leve empinada estilosa proporcional à força do salto
+            s.angularVel = -0.025 * ratio;
+
+            // Partículas de impulso
+            for (let i = 0; i < 12; i++) {
+                s.particles.push({
+                    x: s.x - 10 + (Math.random() - 0.5) * 24,
+                    y: s.y + 18,
+                    vx: -s.vx * 0.4 + (Math.random() - 0.5) * 3,
+                    vy: Math.random() * 2.5,
+                    life: 24 + Math.random() * 12,
+                    color: ratio > 0.7 ? '#f43f5e' : '#06b6d4',
+                    size: 3 + Math.random() * 3
+                });
+            }
+
+            s.isChargingJump = false;
+            s.jumpCharge = 0;
+        }
+
+        function updateMotocross() {
+            const s = motoState;
+            if (s.gameOver) return;
+            s.frame++;
+
+            // Gera terreno à frente conforme a moto avança
+            if (s.x + 1600 > s.generatedUntilX) {
+                generateMotoWorldUpTo(s.x + 2400);
+            }
+
+            // 1. Aceleração e Ré com leve delay / curva suave de inércia
+            let targetInput = 0;
+            if (s.keys.right) targetInput += 1;
+            if (s.keys.left) targetInput -= 1;
+
+            // Suavização de resposta do motor (delay de torque)
+            s.throttleSmooth += (targetInput - s.throttleSmooth) * 0.14;
+
+            if (s.onGround) {
+                if (s.throttleSmooth > 0.02) {
+                    s.vx += s.accelRate * s.throttleSmooth;
+                    if (s.vx > s.maxSpeed) s.vx = s.maxSpeed;
+                } else if (s.throttleSmooth < -0.02) {
+                    // Se estiver andando para frente, freia primeiro; depois engata ré
+                    const rate = s.vx > 0.3 ? s.brakeRate : s.accelRate * 0.75;
+                    s.vx += rate * s.throttleSmooth;
+                    if (s.vx < s.reverseMaxSpeed) s.vx = s.reverseMaxSpeed;
+                } else {
+                    s.vx *= s.friction;
+                    if (Math.abs(s.vx) < 0.05) s.vx = 0;
+                }
+            } else {
+                // No ar: mantém inércia horizontal e permite inclinar a moto (A/D ou Setas)
+                s.vx *= 0.994;
+                if (s.keys.left) s.angularVel -= 0.0038;
+                if (s.keys.right) s.angularVel += 0.0038;
+                s.angularVel *= 0.92;
+                s.angle += s.angularVel;
+            }
+
+            // Impede voltar antes da linha de largada
+            if (s.x < 80 && s.vx < 0) {
+                s.x = 80;
+                s.vx = 0;
+            }
+
+            // 2. Carregamento da Barra de Pressão do Salto (Segurar Espaço)
+            if (s.keys.space && s.onGround) {
+                s.isChargingJump = true;
+                s.jumpCharge = Math.min(100, s.jumpCharge + s.chargeSpeed);
+                // Comprime levemente a suspensão enquanto carrega pressão
+                s.suspensionOffset = (s.jumpCharge / 100) * 5;
+            } else if (!s.keys.space && s.isChargingJump) {
+                // Soltou a barra de espaço: salta com a pressão acumulada!
+                if (s.onGround) {
+                    triggerMotoJump();
+                } else {
+                    s.isChargingJump = false;
+                    s.jumpCharge = 0;
+                }
+            }
+
+            // 3. Atualiza posição e gravidade
+            s.x += s.vx;
+            s.vy += s.gravity;
+            s.y += s.vy;
+            s.wheelSpin += s.vx * 0.14;
+
+            // 4. Colisão com o terreno e pontes
+            const surface = getMotoSurfaceAt(s.x);
+            const wheelRadius = 14;
+            const chassisBottomOffset = 22;
+            const targetY = surface.y - chassisBottomOffset;
+
+            if (!surface.isPit && s.y >= targetY && s.vy >= 0) {
+                // Verifica se aterrissou capotado (ângulo muito inclinado)
+                const normalizedAngle = Math.atan2(Math.sin(s.angle), Math.cos(s.angle));
+                if (!s.onGround && Math.abs(normalizedAngle) > 1.25) {
+                    endMotocrossGame('CAPOTOU NA ATERRISSAGEM!', 'Use A/D ou as setas no ar para alinhar as rodas com a pista.');
+                    return;
+                }
+
+                if (!s.onGround && s.vy > 4) {
+                    s.suspensionOffset = Math.min(7, s.vy * 0.55);
+                } else if (!s.isChargingJump) {
+                    s.suspensionOffset *= 0.8;
+                }
+
+                s.y = targetY;
+                s.vy = 0;
+                s.onGround = true;
+                s.onBridge = surface.isBridge;
+                s.angularVel = 0;
+                // Alinha suavemente ao ângulo da rampa + leve empinada ao acelerar
+                const throttleTilt = -s.throttleSmooth * 0.08;
+                s.angle += ((surface.slope + throttleTilt) - s.angle) * 0.25;
+            } else {
+                s.onGround = false;
+                s.onBridge = false;
+            }
+
+            // 5. Partículas de escapamento quando acelera
+            if (Math.abs(s.vx) > 1.2 && s.frame % 3 === 0) {
+                s.particles.push({
+                    x: s.x - Math.cos(s.angle) * 24,
+                    y: s.y - Math.sin(s.angle) * 24 + 6,
+                    vx: -s.vx * 0.35 + (Math.random() - 0.5),
+                    vy: -0.5 - Math.random() * 1.2,
+                    life: 18,
+                    color: s.onBridge ? '#06b6d4' : '#a855f7',
+                    size: 2.5 + Math.random() * 2
+                });
+            }
+
+            for (let i = s.particles.length - 1; i >= 0; i--) {
+                const p = s.particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life--;
+                if (p.life <= 0) s.particles.splice(i, 1);
+            }
+
+            // 6. Colisão com Obstáculos
+            const motoBox = {
+                left: s.x - 18,
+                right: s.x + 18,
+                top: s.y - 14,
+                bottom: s.y + 18
+            };
+
+            for (let i = 0; i < s.obstacles.length; i++) {
+                const obs = s.obstacles[i];
+                if (obs.x + obs.w < s.cameraX - 100 || obs.x > s.cameraX + s.width + 100) continue;
+
+                const hitX = motoBox.right > obs.x + 4 && motoBox.left < obs.x + obs.w - 4;
+                const hitY = motoBox.bottom > obs.y + 5 && motoBox.top < obs.y + obs.h;
+
+                if (hitX && hitY) {
+                    // Se estiver caindo por cima do obstáculo, permite quicar levemente por cima
+                    if (s.vy > 0 && motoBox.bottom - s.vy <= obs.y + 10) {
+                        s.y = obs.y - 18;
+                        s.vy = -4.5;
+                    } else {
+                        endMotocrossGame('COLISÃO COM OBSTÁCULO!', 'Segure ESPAÇO antes do obstáculo para carregar pressão e saltar mais alto.');
+                        return;
+                    }
+                }
+            }
+
+            // 7. Coleta de Orbes / Moedas de Energia
+            for (let i = 0; i < s.orbs.length; i++) {
+                const orb = s.orbs[i];
+                if (orb.collected) continue;
+                const dx = s.x - orb.x;
+                const dy = (s.y - 4) - orb.y;
+                if (dx * dx + dy * dy < 34 * 34) {
+                    orb.collected = true;
+                    s.bonusPoints += 25;
+                    for (let k = 0; k < 8; k++) {
+                        s.particles.push({
+                            x: orb.x,
+                            y: orb.y,
+                            vx: (Math.random() - 0.5) * 5,
+                            vy: (Math.random() - 0.5) * 5,
+                            life: 20,
+                            color: '#fbbf24',
+                            size: 3
+                        });
+                    }
+                }
+            }
+
+            // 8. Verifica queda no abismo
+            if (s.y > s.height + 40) {
+                endMotocrossGame('CAIU NO ABISMO!', 'Use a ponte suspensa ou carregue a barra de salto para cruzar o vão.');
+                return;
+            }
+
+            // 9. Atualiza Câmera, Distância e Marcos
+            const targetCamX = Math.max(0, s.x - s.width * 0.28);
+            s.cameraX += (targetCamX - s.cameraX) * 0.14;
+
+            const currentDist = Math.max(0, Math.floor((s.x - s.startX) / 18));
+            if (currentDist > s.maxDistanceMeters) {
+                s.maxDistanceMeters = currentDist;
+            }
+
+            // Checkpoints a cada 250m
+            const milestoneStep = 250;
+            const currentMilestone = Math.floor(s.maxDistanceMeters / milestoneStep) * milestoneStep;
+            if (currentMilestone > 0 && currentMilestone > s.lastMilestone) {
+                s.lastMilestone = currentMilestone;
+                s.bonusPoints += 100;
+                s.milestoneText = `CHECKPOINT ${currentMilestone}m! +100 PTS`;
+                s.milestoneBannerTimer = 130;
+            }
+            if (s.milestoneBannerTimer > 0) s.milestoneBannerTimer--;
+
+            s.score = s.maxDistanceMeters + s.bonusPoints;
+            updateScoreUI(s.score);
+        }
+
+        function endMotocrossGame(title, subtitle) {
+            motoState.gameOver = true;
+            stopCurrentGameLoop();
+            showGameOverlay(
+                `DISTÂNCIA: ${motoState.maxDistanceMeters}m`,
+                title,
+                `${subtitle} • Pontuação Final: ${motoState.score}`,
+                'Correr Novamente'
+            );
+        }
+
+        function drawMotocross() {
+            const s = motoState;
+            const w = s.width;
+            const h = s.height;
+
+            // 1. Céu Cyberpunk com Gradiente
+            const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+            skyGrad.addColorStop(0, '#070710');
+            skyGrad.addColorStop(0.55, '#120d26');
+            skyGrad.addColorStop(1, '#1b1035');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(0, 0, w, h);
+
+            // Sol / Lua Neon ao fundo
+            ctx.save();
+            const sunGrad = ctx.createLinearGradient(0, 40, 0, 190);
+            sunGrad.addColorStop(0, 'rgba(236, 72, 153, 0.35)');
+            sunGrad.addColorStop(1, 'rgba(6, 182, 212, 0.05)');
+            ctx.fillStyle = sunGrad;
+            ctx.beginPath();
+            ctx.arc(w * 0.76, 115, 68, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            // 2. Montanhas / Prédios em Parallax
+            ctx.fillStyle = '#0d0b1a';
+            const parallaxOffset = (s.cameraX * 0.2) % 160;
+            for (let mx = -parallaxOffset - 160; mx < w + 160; mx += 160) {
+                ctx.beginPath();
+                ctx.moveTo(mx, h);
+                ctx.lineTo(mx + 80, h - 190);
+                ctx.lineTo(mx + 160, h);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.save();
+            ctx.translate(-s.cameraX, 0);
+
+            // 3. Desenha Abismos (Brilho de lava/energia no fundo)
+            s.pits.forEach(p => {
+                if (p.endX < s.cameraX - 50 || p.startX > s.cameraX + w + 50) return;
+                const pitGrad = ctx.createLinearGradient(0, s.baseGroundY, 0, h);
+                pitGrad.addColorStop(0, 'rgba(244, 63, 94, 0.05)');
+                pitGrad.addColorStop(1, 'rgba(244, 63, 94, 0.45)');
+                ctx.fillStyle = pitGrad;
+                ctx.fillRect(p.startX, s.baseGroundY - 10, p.endX - p.startX, h - s.baseGroundY + 20);
+            });
+
+            // 4. Desenha Terreno Sólido (Dividido nos abismos)
+            const pts = s.terrainPoints;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const p1 = pts[i];
+                const p2 = pts[i + 1];
+                if (p2.x < s.cameraX - 80 || p1.x > s.cameraX + w + 80) continue;
+
+                const midX = (p1.x + p2.x) / 2;
+                const isPitSegment = s.pits.some(pit => midX > pit.startX + 4 && midX < pit.endX - 4);
+                if (isPitSegment) continue;
+
+                // Corpo do solo
+                ctx.fillStyle = '#11111b';
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.lineTo(p2.x, h + 20);
+                ctx.lineTo(p1.x, h + 20);
+                ctx.closePath();
+                ctx.fill();
+
+                // Linha superior neon do asfalto
+                ctx.strokeStyle = '#a855f7';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+            }
+
+            // 5. Desenha Pontes Suspensas
+            s.bridges.forEach(b => {
+                if (b.endX < s.cameraX - 80 || b.startX > s.cameraX + w + 80) return;
+
+                const mid = (b.startX + b.endX) / 2;
+
+                // Cabos de sustentação superiores
+                ctx.strokeStyle = 'rgba(6, 182, 212, 0.45)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(b.startX, b.y);
+                ctx.lineTo(b.startX + 20, b.y - 55);
+                ctx.lineTo(b.endX - 20, b.y - 55);
+                ctx.lineTo(b.endX, b.y);
+                ctx.stroke();
+
+                // Pilares nas extremidades
+                ctx.fillStyle = '#1e293b';
+                ctx.fillRect(b.startX - 4, b.y, 10, h - b.y);
+                ctx.fillRect(b.endX - 6, b.y, 10, h - b.y);
+
+                // Tabuleiro metálico da ponte (com vão central se houver)
+                ctx.save();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#06b6d4';
+                ctx.fillStyle = '#06b6d4';
+                if (b.hasGapInMiddle) {
+                    const leftLen = (mid - 34) - b.startX;
+                    const rightStart = mid + 34;
+                    ctx.fillRect(b.startX, b.y, leftLen, 8);
+                    ctx.fillRect(rightStart, b.y, b.endX - rightStart, 8);
+                } else {
+                    ctx.fillRect(b.startX, b.y, b.endX - b.startX, 8);
+                }
+                ctx.restore();
+            });
+
+            // 6. Desenha Obstáculos
+            s.obstacles.forEach(obs => {
+                if (obs.x + obs.w < s.cameraX - 60 || obs.x > s.cameraX + w + 60) return;
+                ctx.save();
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = obs.kind === 'barrier' ? '#f43f5e' : '#f59e0b';
+                ctx.fillStyle = obs.kind === 'barrier' ? '#be123c' : '#b45309';
+                ctx.strokeStyle = obs.kind === 'barrier' ? '#fb7185' : '#fbbf24';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(obs.x, obs.y, obs.w, obs.h, 5);
+                ctx.fill();
+                ctx.stroke();
+
+                // Detalhe em X no obstáculo
+                ctx.beginPath();
+                ctx.moveTo(obs.x + 5, obs.y + 5);
+                ctx.lineTo(obs.x + obs.w - 5, obs.y + obs.h - 5);
+                ctx.moveTo(obs.x + obs.w - 5, obs.y + 5);
+                ctx.lineTo(obs.x + 5, obs.y + obs.h - 5);
+                ctx.stroke();
+                ctx.restore();
+            });
+
+            // 7. Desenha Orbes de Energia
+            s.orbs.forEach(orb => {
+                if (orb.collected || orb.x < s.cameraX - 40 || orb.x > s.cameraX + w + 40) return;
+                const pulse = Math.sin(s.frame * 0.12) * 2;
+                ctx.save();
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = '#fbbf24';
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(orb.x, orb.y, orb.r + pulse * 0.4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(orb.x - 2, orb.y - 2, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // 8. Desenha Partículas
+            s.particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.globalAlpha = Math.max(0, p.life / 25);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+
+            // 9. Desenha a Moto de Motocross Detalhada
+            ctx.save();
+            ctx.translate(s.x, s.y + s.suspensionOffset);
+            ctx.rotate(s.angle);
+
+            // Roda Traseira e Dianteira
+            const drawWheel = (wx, wy) => {
+                ctx.save();
+                ctx.translate(wx, wy);
+                ctx.rotate(s.wheelSpin);
+                ctx.strokeStyle = '#e4e4e7';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(0, 0, 12, 0, Math.PI * 2);
+                ctx.stroke();
+                // Raios
+                ctx.strokeStyle = '#06b6d4';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(-10, 0); ctx.lineTo(10, 0);
+                ctx.moveTo(0, -10); ctx.lineTo(0, 10);
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            drawWheel(-18, 12);
+            drawWheel(19, 12);
+
+            // Garfo / Suspensão
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(-18, 12);
+            ctx.lineTo(-4, 0);
+            ctx.moveTo(19, 12);
+            ctx.lineTo(11, -5);
+            ctx.stroke();
+
+            // Carenagem / Chassi Neon
+            ctx.fillStyle = '#ec4899';
+            ctx.beginPath();
+            ctx.moveTo(-16, 2);
+            ctx.lineTo(-4, -6);
+            ctx.lineTo(14, -4);
+            ctx.lineTo(8, 5);
+            ctx.lineTo(-10, 6);
+            ctx.closePath();
+            ctx.fill();
+
+            // Guidão e Farol
+            ctx.strokeStyle = '#06b6d4';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(10, -4);
+            ctx.lineTo(13, -12);
+            ctx.stroke();
+
+            // Piloto
+            ctx.strokeStyle = '#f4f4f5';
+            ctx.lineWidth = 3.5;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-4, -4);
+            ctx.lineTo(-2, -16);
+            ctx.lineTo(12, -11);
+            ctx.stroke();
+
+            // Capacete
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(-1, -21, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#06b6d4';
+            ctx.fillRect(0, -23, 5, 3);
+
+            ctx.restore();
+
+            // Mini barra de pressão flutuante acima da moto enquanto segura Espaço
+            if (s.isChargingJump && s.jumpCharge > 0) {
+                const barW = 54;
+                const barH = 7;
+                const bx = s.x - barW / 2;
+                const by = s.y - 44;
+                ctx.fillStyle = 'rgba(0,0,0,0.8)';
+                ctx.fillRect(bx - 1, by - 1, barW + 2, barH + 2);
+                const pct = s.jumpCharge / 100;
+                ctx.fillStyle = pct < 0.45 ? '#10b981' : (pct < 0.8 ? '#fbbf24' : '#f43f5e');
+                ctx.fillRect(bx, by, barW * pct, barH);
+            }
+
+            ctx.restore(); // Fim da câmera
+
+            // 10. HUD NA TELA (Distância, Velocidade e BARRA DE PRESSÃO DO PULO)
+            ctx.save();
+            // Caixa HUD Superior Esquerda
+            ctx.fillStyle = 'rgba(9, 9, 15, 0.78)';
+            ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.roundRect(14, 14, 235, 76, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#e4e4e7';
+            ctx.font = 'bold 13px Orbitron, sans-serif';
+            ctx.fillText(`DISTÂNCIA: ${s.maxDistanceMeters}m`, 26, 36);
+
+            const speedKmh = Math.abs(Math.round(s.vx * 14));
+            ctx.fillStyle = '#06b6d4';
+            ctx.font = '600 11px Inter, sans-serif';
+            ctx.fillText(`VELOCIDADE: ${speedKmh} km/h`, 26, 54);
+
+            // Rótulo + Barra de Pressão de Salto no HUD
+            ctx.fillStyle = '#a1a1aa';
+            ctx.font = 'bold 10px Inter, sans-serif';
+            ctx.fillText('PRESSÃO DO SALTO (ESPAÇO):', 26, 70);
+
+            const hudBarX = 26;
+            const hudBarY = 74;
+            const hudBarW = 205;
+            const hudBarH = 9;
+            ctx.fillStyle = '#18181b';
+            ctx.beginPath();
+            ctx.roundRect(hudBarX, hudBarY, hudBarW, hudBarH, 4);
+            ctx.fill();
+
+            const chargePct = s.jumpCharge / 100;
+            if (chargePct > 0) {
+                const pGrad = ctx.createLinearGradient(hudBarX, 0, hudBarX + hudBarW, 0);
+                pGrad.addColorStop(0, '#10b981');
+                pGrad.addColorStop(0.55, '#fbbf24');
+                pGrad.addColorStop(1, '#f43f5e');
+                ctx.fillStyle = pGrad;
+                ctx.beginPath();
+                ctx.roundRect(hudBarX, hudBarY, hudBarW * chargePct, hudBarH, 4);
+                ctx.fill();
+            }
+
+            // Banner de Checkpoint
+            if (s.milestoneBannerTimer > 0) {
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.92)';
+                ctx.font = 'bold 16px Orbitron, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(s.milestoneText, w / 2, 42);
+                ctx.textAlign = 'left';
+            }
+            ctx.restore();
+        }
+
+        /* =========================================================================
+           JOGO 1: SNAKE NEON 2077
+           ========================================================================= */
+        let snakeState = {};
+
+        function initSnakeGame() {
+            gameCanvas.classList.remove('hidden');
+            document.getElementById('touchControls').classList.remove('hidden');
+            document.getElementById('gameControlsHint').innerHTML = `<i class="fa-solid fa-arrows-up-down-left-right text-neoncyan mr-1.5"></i> Use as <strong>Setas</strong>, <strong>WASD</strong>, deslize na tela ou use os botões abaixo.`;
+
+            const size = Math.min(window.innerWidth - 32, window.innerHeight - 160, 440);
+            const gridCount = 20;
+            const tileSize = Math.floor(Math.max(260, size) / gridCount);
+            gameCanvas.width = tileSize * gridCount;
+            gameCanvas.height = tileSize * gridCount;
+
+            snakeState = {
+                gridCount,
+                tileSize,
+                snake: [
+                    { x: 10, y: 10 },
+                    { x: 9, y: 10 },
+                    { x: 8, y: 10 }
+                ],
+                dir: { x: 1, y: 0 },
+                nextDir: { x: 1, y: 0 },
+                food: { x: 15, y: 10 },
+                score: 0,
+                speed: 120,
+                gameOver: false
+            };
+
+            spawnSnakeFood();
+            drawSnake();
+            runSnakeLoop();
+        }
+
+        function spawnSnakeFood() {
+            let valid = false;
+            while (!valid) {
+                const fx = Math.floor(Math.random() * snakeState.gridCount);
+                const fy = Math.floor(Math.random() * snakeState.gridCount);
+                valid = !snakeState.snake.some(seg => seg.x === fx && seg.y === fy);
+                if (valid) snakeState.food = { x: fx, y: fy };
+            }
+        }
+
+        function setSnakeDirection(dirName) {
+            if (activeGameId !== 'builtin-snake' || snakeState.gameOver) return;
+            const { dir } = snakeState;
+            if (dirName === 'UP' && dir.y === 0) snakeState.nextDir = { x: 0, y: -1 };
+            if (dirName === 'DOWN' && dir.y === 0) snakeState.nextDir = { x: 0, y: 1 };
+            if (dirName === 'LEFT' && dir.x === 0) snakeState.nextDir = { x: -1, y: 0 };
+            if (dirName === 'RIGHT' && dir.x === 0) snakeState.nextDir = { x: 1, y: 0 };
+        }
+
+        function runSnakeLoop() {
+            stopCurrentGameLoop();
+            activeLoopId = setInterval(() => {
+                if (snakeState.gameOver) return;
+
+                snakeState.dir = snakeState.nextDir;
+                const head = {
+                    x: snakeState.snake[0].x + snakeState.dir.x,
+                    y: snakeState.snake[0].y + snakeState.dir.y
+                };
+
+                // Colisão com paredes ou próprio corpo
+                if (
+                    head.x < 0 || head.x >= snakeState.gridCount ||
+                    head.y < 0 || head.y >= snakeState.gridCount ||
+                    snakeState.snake.some(s => s.x === head.x && s.y === head.y)
+                ) {
+                    snakeState.gameOver = true;
+                    stopCurrentGameLoop();
+                    showGameOverlay('FIM DE JOGO', `Pontuação: ${snakeState.score}`, 'Você colidiu! Tente novamente para superar seu recorde.', 'Jogar Novamente');
+                    return;
+                }
+
+                snakeState.snake.unshift(head);
+
+                // Comer comida
+                if (head.x === snakeState.food.x && head.y === snakeState.food.y) {
+                    snakeState.score += 10;
+                    updateScoreUI(snakeState.score);
+                    spawnSnakeFood();
+                    if (snakeState.speed > 60) {
+                        snakeState.speed -= 2;
+                        runSnakeLoop();
+                    }
+                } else {
+                    snakeState.snake.pop();
+                }
+
+                drawSnake();
+            }, snakeState.speed);
+        }
+
+        function drawSnake() {
+            const { width, height } = gameCanvas;
+            const { tileSize, gridCount, snake, food } = snakeState;
+
+            // Fundo escuro
+            ctx.fillStyle = '#09090f';
+            ctx.fillRect(0, 0, width, height);
+
+            // Grade sutil
+            ctx.strokeStyle = 'rgba(168, 85, 247, 0.08)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= gridCount; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * tileSize, 0);
+                ctx.lineTo(i * tileSize, height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * tileSize);
+                ctx.lineTo(width, i * tileSize);
+                ctx.stroke();
+            }
+
+            // Comida Neon Rosa
+            ctx.save();
+            ctx.shadowBlur = 15;
+            ctx.shadowColor = '#ec4899';
+            ctx.fillStyle = '#ec4899';
+            ctx.beginPath();
+            ctx.arc(
+                food.x * tileSize + tileSize / 2,
+                food.y * tileSize + tileSize / 2,
+                tileSize * 0.38, 0, Math.PI * 2
+            );
+            ctx.fill();
+            ctx.restore();
+
+            // Corpo da Cobra
+            snake.forEach((seg, index) => {
+                ctx.save();
+                const isHead = index === 0;
+                ctx.shadowBlur = isHead ? 15 : 6;
+                ctx.shadowColor = isHead ? '#06b6d4' : '#a855f7';
+                ctx.fillStyle = isHead ? '#06b6d4' : (index % 2 === 0 ? '#a855f7' : '#9333ea');
+                
+                const pad = 2;
+                ctx.beginPath();
+                ctx.roundRect(
+                    seg.x * tileSize + pad,
+                    seg.y * tileSize + pad,
+                    tileSize - pad * 2,
+                    tileSize - pad * 2,
+                    isHead ? 6 : 4
+                );
+                ctx.fill();
+                ctx.restore();
+            });
+        }
+
+        /* =========================================================================
+           JOGO 2: CYBER BREAKOUT (QUEBRA-BLOCOS)
+           ========================================================================= */
+        let breakoutState = {};
+
+        function initBreakoutGame() {
+            gameCanvas.classList.remove('hidden');
+            document.getElementById('gameControlsHint').innerHTML = `<i class="fa-solid fa-computer-mouse text-neoncyan mr-1.5"></i> Mova o mouse, toque/arraste ou use as setas ⬅️ ➡️.`;
+
+            const w = Math.min(window.innerWidth - 40, 560);
+            const h = 400;
+            gameCanvas.width = w;
+            gameCanvas.height = h;
+
+            const rows = 5;
+            const cols = 8;
+            const padding = 8;
+            const offsetTop = 45;
+            const offsetLeft = 20;
+            const brickW = (w - offsetLeft * 2 - padding * (cols - 1)) / cols;
+            const brickH = 18;
+            const rowColors = ['#ec4899', '#a855f7', '#6366f1', '#06b6d4', '#10b981'];
+
+            const bricks = [];
+            for (let r = 0; r < rows; r++) {
+                bricks[r] = [];
+                for (let c = 0; c < cols; c++) {
+                    bricks[r][c] = {
+                        x: offsetLeft + c * (brickW + padding),
+                        y: offsetTop + r * (brickH + padding),
+                        status: 1,
+                        color: rowColors[r % rowColors.length]
+                    };
+                }
+            }
+
+            breakoutState = {
+                paddleW: 95,
+                paddleH: 12,
+                paddleX: (w - 95) / 2,
+                ballX: w / 2,
+                ballY: h - 45,
+                ballR: 7,
+                dx: 3.5 * (Math.random() > 0.5 ? 1 : -1),
+                dy: -3.8,
+                bricks,
+                brickW,
+                brickH,
+                rows,
+                cols,
+                score: 0,
+                rightPressed: false,
+                leftPressed: false
+            };
+
+            function breakoutLoop() {
+                if (activeGameId !== 'builtin-breakout') return;
+
+                ctx.fillStyle = '#09090f';
+                ctx.fillRect(0, 0, w, h);
+
+                // Desenhar blocos
+                let activeBricks = 0;
+                for (let r = 0; r < breakoutState.rows; r++) {
+                    for (let c = 0; c < breakoutState.cols; c++) {
+                        const b = breakoutState.bricks[r][c];
+                        if (b.status === 1) {
+                            activeBricks++;
+                            ctx.save();
+                            ctx.shadowBlur = 8;
+                            ctx.shadowColor = b.color;
+                            ctx.fillStyle = b.color;
+                            ctx.beginPath();
+                            ctx.roundRect(b.x, b.y, breakoutState.brickW, breakoutState.brickH, 4);
+                            ctx.fill();
+                            ctx.restore();
+
+                            // Colisão bola x bloco
+                            if (
+                                breakoutState.ballX > b.x &&
+                                breakoutState.ballX < b.x + breakoutState.brickW &&
+                                breakoutState.ballY > b.y &&
+                                breakoutState.ballY < b.y + breakoutState.brickH
+                            ) {
+                                breakoutState.dy = -breakoutState.dy;
+                                b.status = 0;
+                                breakoutState.score += 15;
+                                updateScoreUI(breakoutState.score);
+                            }
+                        }
+                    }
+                }
+
+                // Vitória
+                if (activeBricks === 0) {
+                    stopCurrentGameLoop();
+                    showGameOverlay('VITÓRIA ÉPICA!', `Pontuação: ${breakoutState.score}`, 'Você destruiu toda a barreira cibernética!', 'Jogar Novamente');
+                    return;
+                }
+
+                // Desenhar Paddle
+                ctx.save();
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = '#06b6d4';
+                ctx.fillStyle = '#06b6d4';
+                ctx.beginPath();
+                ctx.roundRect(breakoutState.paddleX, h - 22, breakoutState.paddleW, breakoutState.paddleH, 6);
+                ctx.fill();
+                ctx.restore();
+
+                // Desenhar Bola
+                ctx.save();
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = '#ffffff';
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(breakoutState.ballX, breakoutState.ballY, breakoutState.ballR, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                // Movimento da Bola
+                if (breakoutState.ballX + breakoutState.dx > w - breakoutState.ballR || breakoutState.ballX + breakoutState.dx < breakoutState.ballR) {
+                    breakoutState.dx = -breakoutState.dx;
+                }
+                if (breakoutState.ballY + breakoutState.dy < breakoutState.ballR) {
+                    breakoutState.dy = -breakoutState.dy;
+                } else if (breakoutState.ballY + breakoutState.dy > h - 22 - breakoutState.ballR) {
+                    if (breakoutState.ballX > breakoutState.paddleX - 5 && breakoutState.ballX < breakoutState.paddleX + breakoutState.paddleW + 5) {
+                        const hitPoint = (breakoutState.ballX - (breakoutState.paddleX + breakoutState.paddleW / 2)) / (breakoutState.paddleW / 2);
+                        breakoutState.dx = hitPoint * 5;
+                        breakoutState.dy = -Math.abs(breakoutState.dy) * 1.02;
+                    } else if (breakoutState.ballY + breakoutState.dy > h) {
+                        stopCurrentGameLoop();
+                        showGameOverlay('FIM DE JOGO', `Pontuação: ${breakoutState.score}`, 'A esfera escapou da plataforma!', 'Tentar Novamente');
+                        return;
+                    }
+                }
+
+                // Movimento do Paddle pelo teclado
+                if (breakoutState.rightPressed && breakoutState.paddleX < w - breakoutState.paddleW) {
+                    breakoutState.paddleX += 7;
+                } else if (breakoutState.leftPressed && breakoutState.paddleX > 0) {
+                    breakoutState.paddleX -= 7;
+                }
+
+                breakoutState.ballX += breakoutState.dx;
+                breakoutState.ballY += breakoutState.dy;
+
+                activeLoopId = requestAnimationFrame(breakoutLoop);
+            }
+
+            activeLoopId = requestAnimationFrame(breakoutLoop);
+        }
+
+        /* =========================================================================
+           JOGO 3: NEON MEMORY MATCH (JOGO DA MEMÓRIA)
+           ========================================================================= */
+        let memoryState = {};
+
+        function initMemoryGame() {
+            memoryBoard.classList.remove('hidden');
+            document.getElementById('gameControlsHint').innerHTML = `<i class="fa-solid fa-hand-pointer text-neoncyan mr-1.5"></i> Clique ou toque nas cartas para encontrar os pares.`;
+
+            const icons = ['🚀', '👾', '🤖', '⚡', '💎', '🎮', '🔮', '🛸'];
+            const deck = [...icons, ...icons].sort(() => Math.random() - 0.5);
+
+            memoryState = {
+                deck,
+                flipped: [],
+                matched: [],
+                moves: 0,
+                score: 0,
+                locked: false
+            };
+
+            renderMemoryCards();
+        }
+
+        function renderMemoryCards() {
+            memoryBoard.innerHTML = `
+                <div class="flex items-center justify-between mb-3 px-1 text-xs text-zinc-400">
+                    <span>Jogadas: <strong class="text-white">${memoryState.moves}</strong></span>
+                    <span>Pares: <strong class="text-emerald-400">${memoryState.matched.length / 2} / 8</strong></span>
+                </div>
+                <div class="grid grid-cols-4 gap-2.5 sm:gap-3">
+                    ${memoryState.deck.map((icon, idx) => {
+                        const isFlipped = memoryState.flipped.includes(idx) || memoryState.matched.includes(idx);
+                        const isMatched = memoryState.matched.includes(idx);
+                        return `
+                            <button onclick="flipMemoryCard(${idx})" class="aspect-square rounded-2xl text-3xl sm:text-4xl flex items-center justify-center transition-all duration-300 cursor-pointer border ${
+                                isMatched 
+                                    ? 'bg-emerald-500/20 border-emerald-400/60 scale-95 shadow-[0_0_15px_rgba(16,185,129,0.3)]' 
+                                    : isFlipped 
+                                        ? 'bg-neonpurple/25 border-neonpurple shadow-[0_0_15px_rgba(168,85,247,0.4)]' 
+                                        : 'bg-zinc-900 hover:bg-zinc-800 border-zinc-700/80'
+                            }">
+                                ${isFlipped ? icon : '<i class="fa-solid fa-question text-zinc-600 text-lg"></i>'}
+                            </button>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function flipMemoryCard(index) {
+            if (
+                memoryState.locked ||
+                memoryState.flipped.includes(index) ||
+                memoryState.matched.includes(index)
+            ) return;
+
+            memoryState.flipped.push(index);
+            renderMemoryCards();
+
+            if (memoryState.flipped.length === 2) {
+                memoryState.moves++;
+                memoryState.locked = true;
+                const [first, second] = memoryState.flipped;
+
+                if (memoryState.deck[first] === memoryState.deck[second]) {
+                    memoryState.matched.push(first, second);
+                    memoryState.flipped = [];
+                    memoryState.locked = false;
+                    memoryState.score += Math.max(25, 100 - memoryState.moves * 3);
+                    updateScoreUI(memoryState.score);
+                    renderMemoryCards();
+
+                    if (memoryState.matched.length === memoryState.deck.length) {
+                        setTimeout(() => {
+                            showGameOverlay('MEMÓRIA DE AÇO!', `Pontuação: ${memoryState.score}`, `Você completou tudo em ${memoryState.moves} jogadas!`, 'Jogar Novamente');
+                        }, 400);
+                    }
+                } else {
+                    setTimeout(() => {
+                        memoryState.flipped = [];
+                        memoryState.locked = false;
+                        renderMemoryCards();
+                    }, 750);
+                }
+            }
+        }
+
+        /* =========================================================================
+           JOGO 4: FLAPPY CYBER
+           ========================================================================= */
+        let flappyState = {};
+
+        function initFlappyGame() {
+            gameCanvas.classList.remove('hidden');
+            document.getElementById('gameControlsHint').innerHTML = `<i class="fa-solid fa-rocket text-neoncyan mr-1.5"></i> Pressione ESPAÇO, Seta Cima ou Clique/Toque na tela para impulsionar.`;
+
+            const w = Math.min(window.innerWidth - 40, 440);
+            const h = 420;
+            gameCanvas.width = w;
+            gameCanvas.height = h;
+
+            flappyState = {
+                birdX: 80,
+                birdY: h / 2,
+                birdR: 14,
+                velocity: 0,
+                gravity: 0.38,
+                jump: -6.8,
+                pipes: [],
+                frame: 0,
+                score: 0,
+                pipeGap: 125,
+                pipeWidth: 52
+            };
+
+            function flappyLoop() {
+                if (activeGameId !== 'builtin-flappy') return;
+
+                flappyState.frame++;
+                flappyState.velocity += flappyState.gravity;
+                flappyState.birdY += flappyState.velocity;
+
+                // Fundo Cyberpunk
+                ctx.fillStyle = '#09090f';
+                ctx.fillRect(0, 0, w, h);
+
+                // Estrelas decorativas de fundo
+                ctx.fillStyle = 'rgba(255,255,255,0.15)';
+                for (let i = 0; i < 15; i++) {
+                    const sx = (i * 97 + flappyState.frame * 0.5) % w;
+                    const sy = (i * 53) % h;
+                    ctx.fillRect(w - sx, sy, 2, 2);
+                }
+
+                // Gerar tubos
+                if (flappyState.frame % 95 === 0) {
+                    const minTop = 45;
+                    const maxTop = h - flappyState.pipeGap - 45;
+                    const topHeight = Math.floor(Math.random() * (maxTop - minTop + 1)) + minTop;
+                    flappyState.pipes.push({
+                        x: w,
+                        top: topHeight,
+                        passed: false
+                    });
+                }
+
+                // Atualizar e desenhar tubos
+                for (let i = flappyState.pipes.length - 1; i >= 0; i--) {
+                    const p = flappyState.pipes[i];
+                    p.x -= 2.8;
+
+                    ctx.save();
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = '#a855f7';
+                    ctx.fillStyle = '#a855f7';
+                    // Tubo Superior
+                    ctx.fillRect(p.x, 0, flappyState.pipeWidth, p.top);
+                    // Tubo Inferior
+                    const bottomY = p.top + flappyState.pipeGap;
+                    ctx.fillRect(p.x, bottomY, flappyState.pipeWidth, h - bottomY);
+                    
+                    // Borda neon nos tubos
+                    ctx.strokeStyle = '#06b6d4';
+                    ctx.lineWidth = 2;
+                    ctx.strokeRect(p.x, 0, flappyState.pipeWidth, p.top);
+                    ctx.strokeRect(p.x, bottomY, flappyState.pipeWidth, h - bottomY);
+                    ctx.restore();
+
+                    // Pontuação
+                    if (!p.passed && p.x + flappyState.pipeWidth < flappyState.birdX) {
+                        p.passed = true;
+                        flappyState.score++;
+                        updateScoreUI(flappyState.score);
+                    }
+
+                    // Colisão com tubos
+                    if (
+                        flappyState.birdX + flappyState.birdR - 3 > p.x &&
+                        flappyState.birdX - flappyState.birdR + 3 < p.x + flappyState.pipeWidth &&
+                        (flappyState.birdY - flappyState.birdR + 3 < p.top ||
+                         flappyState.birdY + flappyState.birdR - 3 > bottomY)
+                    ) {
+                        stopCurrentGameLoop();
+                        showGameOverlay('SISTEMA DANIFICADO!', `Pontuação: ${flappyState.score}`, 'Você atingiu uma barreira de laser!', 'Voar Novamente');
+                        return;
+                    }
+
+                    if (p.x + flappyState.pipeWidth < 0) {
+                        flappyState.pipes.splice(i, 1);
+                    }
+                }
+
+                // Colisão chão/teto
+                if (flappyState.birdY + flappyState.birdR > h || flappyState.birdY - flappyState.birdR < 0) {
+                    stopCurrentGameLoop();
+                    showGameOverlay('FIM DE JOGO', `Pontuação: ${flappyState.score}`, 'O drone saiu da zona segura!', 'Voar Novamente');
+                    return;
+                }
+
+                // Desenhar Drone / Pássaro Cyber
+                ctx.save();
+                ctx.translate(flappyState.birdX, flappyState.birdY);
+                ctx.rotate(Math.min(Math.PI / 4, Math.max(-Math.PI / 4, flappyState.velocity * 0.06)));
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = '#06b6d4';
+                ctx.fillStyle = '#06b6d4';
+                ctx.beginPath();
+                ctx.arc(0, 0, flappyState.birdR, 0, Math.PI * 2);
+                ctx.fill();
+                // Visor
+                ctx.fillStyle = '#09090b';
+                ctx.fillRect(2, -5, 10, 6);
+                ctx.fillStyle = '#ec4899';
+                ctx.fillRect(4, -4, 6, 3);
+                ctx.restore();
+
+                activeLoopId = requestAnimationFrame(flappyLoop);
+            }
+
+            activeLoopId = requestAnimationFrame(flappyLoop);
+        }
+
+        function flappyJump() {
+            if (activeGameId === 'builtin-flappy' && gameOverlay.classList.contains('hidden')) {
+                flappyState.velocity = flappyState.jump;
+            }
+        }
+
+        /* =========================================================================
+           5. EVENTOS DE TECLADO, MOUSE E TOUCH UNIFICADOS
+           ========================================================================= */
+        window.addEventListener('keydown', (e) => {
+            if (!activeGameId) return;
+
+            if (e.code === 'Escape') {
+                closePlayer();
+                return;
+            }
+
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+                if (document.activeElement.tagName !== 'INPUT') {
+                    e.preventDefault();
+                }
+            }
+
+            if (activeGameId === 'motocross') {
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') motoState.keys.right = true;
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') motoState.keys.left = true;
+                if (e.code === 'Space') motoState.keys.space = true;
+                if (e.code === 'KeyR') restartCurrentGame();
+            } else if (activeGameId === 'builtin-snake') {
+                if (e.code === 'ArrowUp' || e.code === 'KeyW') setSnakeDirection('UP');
+                if (e.code === 'ArrowDown' || e.code === 'KeyS') setSnakeDirection('DOWN');
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') setSnakeDirection('LEFT');
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') setSnakeDirection('RIGHT');
+            } else if (activeGameId === 'builtin-breakout') {
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') breakoutState.rightPressed = true;
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') breakoutState.leftPressed = true;
+            } else if (activeGameId === 'builtin-flappy') {
+                if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') flappyJump();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (activeGameId === 'motocross') {
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') motoState.keys.right = false;
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') motoState.keys.left = false;
+                if (e.code === 'Space') motoState.keys.space = false;
+            } else if (activeGameId === 'builtin-breakout') {
+                if (e.code === 'ArrowRight' || e.code === 'KeyD') breakoutState.rightPressed = false;
+                if (e.code === 'ArrowLeft' || e.code === 'KeyA') breakoutState.leftPressed = false;
+            }
+        });
+
+        // Controles Touch / Mouse para os botões do Cyber Motocross 2D
+        function bindHoldButton(btnId, keyName) {
+            const btn = document.getElementById(btnId);
+            if (!btn) return;
+            const press = (e) => {
+                e.preventDefault();
+                if (activeGameId === 'motocross' && motoState.keys) motoState.keys[keyName] = true;
+            };
+            const release = (e) => {
+                e.preventDefault();
+                if (activeGameId === 'motocross' && motoState.keys) motoState.keys[keyName] = false;
+            };
+            btn.addEventListener('mousedown', press);
+            btn.addEventListener('mouseup', release);
+            btn.addEventListener('mouseleave', release);
+            btn.addEventListener('touchstart', press, { passive: false });
+            btn.addEventListener('touchend', release, { passive: false });
+        }
+        bindHoldButton('motoBtnLeft', 'left');
+        bindHoldButton('motoBtnRight', 'right');
+        bindHoldButton('motoBtnJump', 'space');
+
+        // Botões direcionais virtuais (Touch / Click)
+        document.querySelectorAll('.touch-dir-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setSnakeDirection(btn.dataset.dir);
+            });
+        });
+
+        // Interação direta no Canvas (Mouse, Touch & Swipe)
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        gameCanvas.addEventListener('mousemove', (e) => {
+            if (activeGameId === 'builtin-breakout') {
+                const rect = gameCanvas.getBoundingClientRect();
+                const scaleX = gameCanvas.width / rect.width;
+                const relativeX = (e.clientX - rect.left) * scaleX;
+                breakoutState.paddleX = Math.max(0, Math.min(gameCanvas.width - breakoutState.paddleW, relativeX - breakoutState.paddleW / 2));
+            }
+        });
+
+        gameCanvas.addEventListener('mousedown', () => {
+            if (activeGameId === 'builtin-flappy') flappyJump();
+        });
+
+        gameCanvas.addEventListener('touchstart', (e) => {
+            const touch = e.touches[0];
+            touchStartX = touch.clientX;
+            touchStartY = touch.clientY;
+            if (activeGameId === 'builtin-flappy') {
+                e.preventDefault();
+                flappyJump();
+            }
+        }, { passive: false });
+
+        gameCanvas.addEventListener('touchmove', (e) => {
+            if (activeGameId === 'builtin-breakout') {
+                e.preventDefault();
+                const rect = gameCanvas.getBoundingClientRect();
+                const scaleX = gameCanvas.width / rect.width;
+                const relativeX = (e.touches[0].clientX - rect.left) * scaleX;
+                breakoutState.paddleX = Math.max(0, Math.min(gameCanvas.width - breakoutState.paddleW, relativeX - breakoutState.paddleW / 2));
+            }
+        }, { passive: false });
+
+        gameCanvas.addEventListener('touchend', (e) => {
+            if (activeGameId === 'builtin-snake') {
+                const touch = e.changedTouches[0];
+                const dx = touch.clientX - touchStartX;
+                const dy = touch.clientY - touchStartY;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    if (dx > 20) setSnakeDirection('RIGHT');
+                    else if (dx < -20) setSnakeDirection('LEFT');
+                } else {
+                    if (dy > 20) setSnakeDirection('DOWN');
+                    else if (dy < -20) setSnakeDirection('UP');
+                }
+            }
+        });
+
+        // Inicializar Portal
+        window.onload = () => {
+            renderGames();
+        };
+    </script>
+</body>
+</html>
